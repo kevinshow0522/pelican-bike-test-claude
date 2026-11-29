@@ -179,7 +179,7 @@ PEL.scene({
   - 部件角色：`thighFar legFar footFar crankFar pedalFar tire rim spoke hub disc discLine rack box boxLid boxLogo frame wood battery light chain chainring saddle bar neck tail body bodyShade leg thigh foot wing wingtip featherLine crank pedal bell fish pouch pouchLine crest head helmet* beak beakLine beakTip eyeWhite pupil glint lid eyeLine leaf glass glassRim`
   - `info`：关键点 `headCenter beakTip pouchCenter eye hand fishBody fishTail bike crank wheel`，用来挂特效（臭味线、跳鱼、头光等）。
 - `PEL.pelican.draw(ctx, opts, style)`：给普通画风用的快捷绘制。`style` 支持 `palette / outline / wobble+boil / fillOverride / only / skip / partHook`。
-- 主要 `opts`：`x y s flip rot`、`tAbs|crank`、`bike: safety|penny|stone|solid|ebike`、`spokes`、`box`、`lean`、`neck`（伸脖子）、`headTilt`、`beakOpen`、`pouch`、`fish`、`eye: open|closed|happy|half|wide|angry|roll`、`look`、`blink`、`wing`（抬翼挥手）、`hand`（指定翼尖位置）、`footDown`、`bell`、`helmet: delivery|space|wreath`。
+- 主要 `opts`：`x y s flip rot`、`tAbs|crank`、`bike: safety|penny|stone|solid|ebike`、`spokes`、`box`、`lean`、`neck`（伸脖子）、`headTilt`、`beakOpen`、`pouch`、`fish`、`eye: open|closed|happy|half|wide|angry|roll`、`look`、`blink`、`wing`（抬翼挥手）、`hand`（指定翅膀压在车把上的那一点）、`footDown`、`bell`、`helmet: delivery|space|wreath`。
 - 腿用两段 IK 解，脚始终踩在踏板上；膝盖朝前。
 - **翅膀整片向前伸去扶车把**：鸟没有手。近侧的整只翅膀从肩膀向前摆出，盖在车把上（车把位于翅膀轴线下方约 10 px，压在翅膀的羽毛一侧），黑色初级飞羽构成翼尖，越过车把；身体侧面不再保留收拢的翅膀。翅膀长度约为"肩到车把距离 ÷ 0.66"，限制在 120–190 px。部件只有：`wing` ×1（整片翅膀轮廓，后缘有羽毛锯齿）→ `wingtip` ×1（黑色翼尖，与白色覆羽交界处呈鳞状）→ `featherLine` ×3（沿翅膀方向的覆羽排线）。`info.wingAxis = [根部, 翼尖]` 供自己绘制翅膀纹样的场景使用（埃及、齐白石、敦煌、哥特都按这条轴线排布纹样）。`wing` 抬翼挥手、`hand` 指定翅膀压在哪一点，都是整片翅膀一起动，不会冒出新的肢体。
 - **隐藏模式**：`PEL.HIDE_PELICAN = true` 时，`parts()` 会把所有点平移到画布外 20 万像素处。各场景自己写的渲染器照常执行，鸟就画不到画面里。可以用来渲染"纯背景"，留作以后做"背景平移 + 鹈鹕抠像"类转场。
