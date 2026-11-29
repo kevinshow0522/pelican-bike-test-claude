@@ -894,7 +894,7 @@
           if (wingN === 1) {
             paint(ctx, p.pts, P.white, { seed: 12 });
             ctx.save(); C.path(ctx, p.pts, true); ctx.clip();
-            bodyT(() => egyWing(ctx));
+            egyWing(ctx, info.wingAxis);
             ctx.restore();
             C.path(ctx, p.pts, true); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
           } else {
@@ -960,23 +960,26 @@
     R.k = 1;
     return info;
   }
-  // stylised Egyptian wing: covert scales, then long banded flight feathers
-  function egyWing(ctx) {
+  // stylised Egyptian wing (stretched forward onto the bar): covert scales near
+  // the shoulder, then long banded flight feathers running out to the tip
+  function egyWing(ctx, ax) {
+    const [r0, r1] = ax, len = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]) || 1;
+    const d = [(r1[0] - r0[0]) / len, (r1[1] - r0[1]) / len], n = [-d[1], d[0]];
+    const W = (x, v) => [r0[0] + d[0] * x * len + n[0] * v, r0[1] + d[1] * x * len + n[1] * v];
     const cols = [P.blue, P.green, P.red];
-    // long secondaries (back half), pointing back
     for (let i = 0; i < 7; i++) {
-      const y = -300 + i * 8.5;
-      const f = sp([[30 - i * 4, y - 4], [-60, y - 5], [-130 + i * 3, y + 2], [-60, y + 5], [30 - i * 4, y + 5]], 3);
+      const v = -12 + i * 6.5;
+      const f = sp([W(0.4 + i * 0.012, v - 3.5), W(0.72, v - 4.5), W(1.04 - i * 0.025, v + 1), W(0.72, v + 4.5), W(0.4 + i * 0.012, v + 4)], 3);
       paint(ctx, f, i % 2 ? P.white : cols[(i >> 1) % 3], { lw: 1.4, texA: 0.35 });
     }
-    // covert scales (front), rows alternate blue / green
+    const rot = Math.atan2(d[1], d[0]), cr = Math.cos(rot), sr = Math.sin(rot);
     for (let row = 0; row < 3; row++) {
-      for (let k = 0; k < 7; k++) {
-        const x = 44 - k * 15 - row * 6, y = -312 + row * 12;
-        paint(ctx, G.ellipse(x, y, 8.5, 7, 0, 10, Math.PI * 0.1, Math.PI * 1.15).concat([[x + 8, y - 2]]), row === 1 ? P.green : P.blue, { lw: 1.2, texA: 0.3 });
+      for (let k = 0; k < 6; k++) {
+        const [x, y] = W(0.06 + k * 0.058 + row * 0.03, -9 + row * 11);
+        paint(ctx, G.ellipse(x, y, 8.5, 7, rot, 10, Math.PI * 0.1, Math.PI * 1.15).concat([[x + 8 * cr + 2 * sr, y + 8 * sr - 2 * cr]]), row === 1 ? P.green : P.blue, { lw: 1.2, texA: 0.3 });
       }
     }
-    ln(ctx, G.quad([46, -296], [-20, -288], [-66, -268], 8), OUT, 2);
+    ln(ctx, G.quad(W(0.43, -20), W(0.46, 8), W(0.41, 36), 8), OUT, 2);
   }
   // frontal Egyptian eye in profile head, with kohl line and brow
   function egyEye(ctx, o, ex) {

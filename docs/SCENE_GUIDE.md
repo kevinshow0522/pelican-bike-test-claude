@@ -105,9 +105,11 @@ tall at scale 1 (wheels touch y=0 from x≈−200 to x≈200, head/beak top ≈ 
 `eye`: `'open'|'closed'|'happy'|'half'|'wide'|'angry'|'roll'`, `look: [dx,dy]` (−1..1), `blink` (0..1),
 `wing` (0..1 raise the near wing from the handlebar), `wingWave` (phase), `hand: [x,y]` (explicit rig-local
 target for the wing's wrist, e.g. to grab something), `footDown` (0..1), `bell` (0..1 bell wiggle),
-**Anatomy rule: a bird has no hand.** The rig emits ONE `wing` outline whose leading edge runs from the
-shoulder to the wrist on the grip, then `wingtip` (black rear tip), 3× `featherLine`, 4× `wingtip`
-(closed fan of black primaries resting on the bar). Never draw a separate arm, fingers or a hand.
+**Anatomy rule: a bird has no hand.** The whole near wing swings forward from the shoulder and lies over
+the handlebar; nothing stays folded on the flank. The rig emits ONE `wing` outline (a complete wing shape,
+scalloped trailing edge), ONE `wingtip` (black primaries past the bar), 3× `featherLine` (covert rows along
+the wing). `info.wingAxis = [root, tip]` lets a scene lay out its own wing patterns along the wing.
+Never draw a separate arm, fingers or a hand.
 `helmet`: `'delivery'|'space'|'wreath'`.
 
 `info` returns rig-local points: `headCenter, beakTip, pouchCenter, eye, hand, fishBody, fishTail, bike`.

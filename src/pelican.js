@@ -221,72 +221,53 @@
     const legN = legParts(hipN, nearFoot, false, bg.legScale || 1);
     out.front.push(...legN.parts);
 
-    // ONE wing, half-opened. A bird has no hand: the wing's leading edge
-    // (humerus → forearm → wrist) reaches from the shoulder to the handlebar,
-    // the broad covert area still lies along the flank, and the black primaries
-    // fan out from the wrist and curl over the grip. Never draw a separate arm.
+    // ONE wing, stretched forward. A bird has no hand: the whole wing swings
+    // forward from the shoulder and lies over the handlebar, its black primary
+    // tip reaching past the bar. Nothing stays folded on the flank and no arm or
+    // fingers are ever drawn. o.wing raises the wing; o.hand moves the point of
+    // the wing that rests on the bar.
     const sh = U([[84, -86]])[0];
     const raise = o.wing || 0;
     const wave = Math.sin(o.wingWave || 0) * 0.35;
     const up = [sh[0] + Math.cos(-1.25 + wave) * 120, sh[1] + Math.sin(-1.25 + wave) * 120];
     const handTarget = o.hand || M.mix2(bg.grip, up, raise);
-    const wdx = handTarget[0] - sh[0], wdy = handTarget[1] - sh[1];
-    const wL = Math.hypot(wdx, wdy) || 1;
-    const d = [wdx / wL, wdy / wL];
-    const n = [-d[1], d[0]]; // trailing side (rotates continuously with the wing)
-    const along = (p, a, b) => [p[0] + d[0] * a + n[0] * b, p[1] + d[1] * a + n[1] * b];
-    const W1 = along(handTarget, -4, -11); // wrist, leading side (rests on the grip)
-    const W2 = along(handTarget, -8, 13); // wrist, trailing side
-    const E1 = along(M.mix2(sh, W1, 0.46), 0, -13); // gentle bulge of the leading edge
-    const T1 = along(M.mix2(sh, W1, 0.6), 0, 30); // forearm underside
-    const T0 = along(M.mix2(sh, W1, 0.22), 0, 44);
-    const down = M.smooth(-0.1, 0.6, n[1]); // 1 when the wing hangs forward-down to the bar
-    const cov = (pts) => U(pts);
-    const wingOutline = [
-      cov([[92, -100]])[0], E1, W1, W2, T1, T0,
-      cov([[64, -50]])[0], cov([[40, -38]])[0], cov([[-14, -30]])[0], cov([[-66, -40]])[0],
-      cov([[-104, -52]])[0], cov([[-70, -70]])[0], cov([[-30, -88]])[0], cov([[30, -101]])[0],
-    ];
-    out.front.push({ role: 'wing', pts: G.spline(wingOutline, 6, true), fill: true });
-    // black secondaries/tertials showing at the rear of the flank (scalloped, pointed tip)
+    // the bar sits under the wing (10px toward the feathered edge of its axis)
+    let d;
     {
-      const path = G.spline([cov([[34, -37]])[0], cov([[-14, -31]])[0], cov([[-66, -41]])[0], cov([[-104, -52]])[0]], 8);
-      const m = path.length, top = [], bot = [];
-      for (let i = 0; i < m; i++) {
-        const u = i / (m - 1);
-        const a = path[Math.max(0, i - 1)], b = path[Math.min(m - 1, i + 1)];
-        let tx = b[0] - a[0], ty = b[1] - a[1];
-        const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-        const nx = -ty, ny = tx; // inward (path runs front→rear, so this points up into the wing)
-        const th = 13 * M.smooth(0, 0.55, u) * (1 - M.smooth(0.82, 1, u)) + 1.2 * (1 - u);
-        const sc = 4.5 * Math.abs(Math.sin(Math.PI * u * 5)) * M.smooth(0.1, 0.4, u) * (1 - M.smooth(0.85, 1, u));
-        top.push([path[i][0] + nx * th, path[i][1] + ny * th]);
-        bot.push([path[i][0] - nx * sc, path[i][1] - ny * sc]);
-      }
-      out.front.push({ role: 'wingtip', pts: top.concat(bot.reverse()), fill: true });
+      let dx = handTarget[0] - sh[0], dy = handTarget[1] - sh[1], l = Math.hypot(dx, dy) || 1;
+      const aim = [handTarget[0] + (dy / l) * 10, handTarget[1] - (dx / l) * 10];
+      dx = aim[0] - sh[0]; dy = aim[1] - sh[1]; l = Math.hypot(dx, dy) || 1;
+      d = [dx / l, dy / l];
     }
-    // covert rows on the flank
+    const n = [-d[1], d[0]]; // feathered (trailing) side, rotates continuously with the wing
+    const wD = Math.hypot(handTarget[0] - sh[0], handTarget[1] - sh[1]);
+    const WL = Math.max(120, Math.min(190, wD / 0.66)); // shoulder → wing tip
+    const R0 = 0.22; // the rounded root starts this fraction of WL behind the shoulder
+    const WP = (x, v) => { const u = (x * (1 + R0) - R0) * WL; return [sh[0] + d[0] * u + n[0] * v, sh[1] + d[1] * u + n[1] * v]; };
+    out.wingAxis = [WP(0, 0), WP(1, 0)]; // root → tip, for scenes that paint their own wing
+    const lead = (x) => -35 * Math.pow(x, 0.35) * Math.pow(1 - x, 0.6);
+    const trailS = (x) => 60 * Math.pow(x, 0.3) * Math.pow(1 - x, 0.5);
+    const trail = (x) => trailS(x) + 4.5 * Math.abs(Math.sin((Math.PI * 7 * Math.max(0, x - 0.18)) / 0.8)) * M.smooth(0.16, 0.26, x) * (1 - M.smooth(0.9, 1, x));
+    {
+      const NS = 56, lp = [], tp = [];
+      for (let i = 0; i <= NS; i++) { const x = i / NS; lp.push(WP(x, lead(x))); tp.push(WP(x, trail(x))); }
+      out.front.push({ role: 'wing', pts: lp.concat(tp.slice(1, -1).reverse()), fill: true });
+    }
+    // black primaries: the outer part of the wing, just past the bar; white covert
+    // tips overlap them in a scalloped line
+    {
+      const XP = 0.76, tip = [];
+      for (let i = 0; i <= 16; i++) { const x = XP + ((1 - XP) * i) / 16; tip.push(WP(x, lead(x))); }
+      for (let i = 15; i >= 1; i--) { const x = XP + ((1 - XP) * i) / 16; tip.push(WP(x, trail(x))); }
+      for (let j = 0; j <= 12; j++) { const k = j / 12; tip.push(WP(XP + 0.035 * Math.abs(Math.sin(Math.PI * 3 * k)), M.lerp(trail(XP), lead(XP), k))); }
+      out.front.push({ role: 'wingtip', pts: tip, fill: true });
+    }
+    // covert rows running along the wing
     for (let i = 0; i < 3; i++) {
-      const y0 = -74 + i * 12;
-      out.front.push({ role: 'featherLine', pts: U(G.quad([34 - i * 8, y0 - 12], [-14 - i * 6, y0 - 2], [-52 - i * 8, y0 + 8], 6)), line: true, w: 2 });
+      const f = 0.3 + 0.2 * i, x0 = 0.14 + 0.06 * i, x1 = 0.7 - 0.06 * i, pts = [];
+      for (let k = 0; k <= 10; k++) { const x = M.lerp(x0, x1, k / 10); pts.push(WP(x, M.lerp(lead(x), trailS(x), f))); }
+      out.front.push({ role: 'featherLine', pts, line: true, w: 2 });
     }
-    // primaries: four long black feathers fanning from the wrist, the front ones
-    // curling down over the handlebar (trailing → leading, leading drawn on top)
-    const ang = Math.atan2(d[1], d[0]);
-    // closed fan: long, nearly parallel, overlapping blades that rest on the bar
-    // and droop a little past it (no curling round the bar = no "fingers")
-    const PRIM = [[0.5, 40, 0.92], [0.32, 48, 0.68], [0.14, 54, 0.44], [-0.04, 56, 0.2]];
-    PRIM.forEach(([a0, len, base]) => {
-      const b0 = M.mix2(W1, W2, base);
-      const droop = 0.22 * down + 0.06;
-      const line = [];
-      for (let k = 0; k <= 8; k++) {
-        const u = k / 8, a = ang + a0 + droop * u * u;
-        const r = len * u;
-        line.push([b0[0] - d[0] * 10 + Math.cos(a) * r, b0[1] - d[1] * 10 + Math.sin(a) * r]);
-      }
-      out.front.push({ role: 'wingtip', pts: G.tube(line, (u) => 15 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.18 + u * 0.82)), 0.55) + 0.8), fill: true });
-    });
 
     // head group in head-local coords, origin at head centre
     const HC = U([[neckTop[0] + 10, neckTop[1] - 14]])[0];

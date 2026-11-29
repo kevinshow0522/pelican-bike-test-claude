@@ -778,9 +778,12 @@
       ctx.globalAlpha = 1;
       if (role === 'wing' && p.pts.length > 30) {
         // feather scallops in red-brown ink on the folded wing
+        const [r0, r1] = info.wingAxis, wl = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]) || 1;
+        const wd = [(r1[0] - r0[0]) / wl, (r1[1] - r0[1]) / wl], wn = [-wd[1], wd[0]], rot = Math.atan2(wd[1], wd[0]);
         for (let r = 0; r < 3; r++) for (let k = 0; k < 6 - r; k++) {
-          const px = -70 + k * 17 + r * 9, py = -246 + r * 11;
-          ctx.strokeStyle = '#9a5a5a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 6, 0.2, Math.PI - 0.2); ctx.stroke();
+          const xx = 0.08 + k * 0.1 + r * 0.05, vv = -6 + r * 11;
+          const px = r0[0] + wd[0] * xx * wl + wn[0] * vv, py = r0[1] + wd[1] * xx * wl + wn[1] * vv;
+          ctx.strokeStyle = '#9a5a5a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 6, rot + 0.2, rot + Math.PI - 0.2); ctx.stroke();
         }
       }
     }

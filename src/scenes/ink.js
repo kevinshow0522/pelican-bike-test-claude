@@ -126,11 +126,17 @@
     wet(wc, [U(-46, -62), U(-84, -74), U(-116, -84)], 34, 0.34, { taper: 0.3, seed: 9, w1: 0.55 });
     // the back: one confident pale contour
     wet(c, G.ellipse(22 + S[0], -56 + S[1], 96, 60, -0.14, 30, 1.12 * PI, 1.86 * PI), 5, 0.55, { taper: 0.35, seed: 12, rough: 0.4 });
-    // ---- wing: bold wet black, a grey 破墨 stroke under it, flying white primaries
-    wet(c, [U(60, -54), U(14, -50), U(-36, -44), U(-80, -42)], 30, 0.45, { taper: 0.2, seed: 16, w1: 0.6 });
-    wet(c, [U(86, -88), U(36, -94), U(-20, -84), U(-60, -68), U(-96, -54)], 40, 0.86, { taper: 0.14, seed: 14, rough: 0.32, w1: 0.45 });
-    dry(c, [U(30, -80), U(-20, -70), U(-62, -58), U(-110, -46)], 30, 0.72, { seed: 15, n: 12, d0: 0.25, d1: 0.78 });
-    for (let k = 0; k < 3; k++) wet(c, [U(-40 - k * 4, -74 + k * 9), U(-74 - k * 4, -62 + k * 6), U(-112 - k * 3, -50 + k * 5)], 14 - k * 2, 0.95, { taper: 0.25, seed: 20 + k, w1: 0.45 });
+    // ---- wing (stretched forward onto the handlebar): bold wet black along the
+    // wing, a grey 破墨 stroke on its feathered side, dry-brush primaries past the bar
+    {
+      const [r0, r1] = info.wingAxis, wl = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]) || 1;
+      const wd = [(r1[0] - r0[0]) / wl, (r1[1] - r0[1]) / wl], wn = [-wd[1], wd[0]];
+      const Wg = (x, v) => [r0[0] + wd[0] * x * wl + wn[0] * v, r0[1] + wd[1] * x * wl + wn[1] * v];
+      wet(c, [Wg(0.06, 16), Wg(0.32, 22), Wg(0.6, 18), Wg(0.82, 10)], 30, 0.45, { taper: 0.2, seed: 16, w1: 0.6 });
+      wet(c, [Wg(0.0, -2), Wg(0.22, -4), Wg(0.48, -2), Wg(0.72, 2), Wg(0.96, 3)], 40, 0.86, { taper: 0.14, seed: 14, rough: 0.32, w1: 0.45 });
+      dry(c, [Wg(0.18, 8), Wg(0.46, 10), Wg(0.74, 8), Wg(1.04, 4)], 30, 0.72, { seed: 15, n: 12, d0: 0.25, d1: 0.78 });
+      for (let k = 0; k < 3; k++) wet(c, [Wg(0.56 + k * 0.02, -8 + k * 9), Wg(0.8, -5 + k * 7), Wg(1.06 - k * 0.04, -1 + k * 5)], 14 - k * 2, 0.95, { taper: 0.25, seed: 20 + k, w1: 0.45 });
+    }
     // ---- neck: a pale wash down the back of the neck, a crisp line on the throat
     const neckP = by('neck')[0].pts, n2 = neckP.length / 2;
     const sideA = neckP.slice(0, n2), sideB = neckP.slice(n2).reverse();
@@ -139,10 +145,6 @@
     wet(wc, back.map(([x, y]) => [x + 9, y]), 24, 0.3, { taper: 0.25, seed: 30 });
     wet(c, front.slice(3), 5, 0.78, { taper: 0.35, seed: 31, rough: 0.4 });
     wet(c, back.slice(8), 3.5, 0.5, { taper: 0.4, seed: 32 });
-    // ---- wing arm to the handlebar, feather fingers
-    const wings = by('wing');
-    if (wings[1]) wet(c, midline(wings[1].pts), 24, 0.86, { taper: 0.14, seed: 33, w1: 0.4 });
-    by('wingtip').slice(1).forEach((p, k) => wet(c, midline(p.pts), 9, 0.92, { taper: 0.3, seed: 40 + k }));
     // ---- near leg: quick dark strokes; thigh a pale dab
     for (const p of by('thigh')) fillWash(wc, p.pts, 0.2, INK, 0);
     for (const p of by('leg')) {

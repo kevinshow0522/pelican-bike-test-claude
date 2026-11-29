@@ -414,9 +414,14 @@
       }
     }
     // feather scales on the folded wing (iron-wire)
-    for (let rr = 0; rr < 3; rr++) for (let k = 0; k < 5 - rr; k++) {
-      const c = U([30 - k * 15 - rr * 8, -84 + rr * 13 + k * 2]);
-      wire(x, G.ellipse(c[0], c[1], 7, 6, 0, 8, 0.2, Math.PI - 0.2), 1.1, 'rgba(150,92,62,0.9)');
+    {
+      const [r0, r1] = info.wingAxis, wl = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]) || 1;
+      const wd = [(r1[0] - r0[0]) / wl, (r1[1] - r0[1]) / wl], wn = [-wd[1], wd[0]], rot = Math.atan2(wd[1], wd[0]);
+      for (let rr = 0; rr < 3; rr++) for (let k = 0; k < 5 - rr; k++) {
+        const xx = 0.1 + k * 0.09 + rr * 0.04, vv = -8 + rr * 12;
+        const c = [r0[0] + wd[0] * xx * wl + wn[0] * vv, r0[1] + wd[1] * xx * wl + wn[1] * vv];
+        wire(x, G.ellipse(c[0], c[1], 7, 6, rot, 8, 0.2, Math.PI - 0.2), 1.1, 'rgba(150,92,62,0.9)');
+      }
     }
     x.restore();
     return info;
