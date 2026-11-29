@@ -221,36 +221,72 @@
     const legN = legParts(hipN, nearFoot, false, bg.legScale || 1);
     out.front.push(...legN.parts);
 
-    // folded wing on the body
-    const wing = U(G.spline([[80, -94], [30, -98], [-30, -84], [-68, -68], [-98, -52], [-64, -44], [-14, -34], [40, -40], [82, -62]], 5, true));
-    out.front.push({ role: 'wing', pts: wing, fill: true });
-    const tip = U(G.spline([[-46, -72], [-72, -62], [-100, -50], [-66, -42], [-40, -46]], 5, true));
-    out.front.push({ role: 'wingtip', pts: tip, fill: true });
-    // feather lines on the wing
-    for (let i = 0; i < 3; i++) {
-      const y0 = -70 + i * 11;
-      out.front.push({ role: 'featherLine', pts: U(G.quad([10 - i * 6, y0 - 8], [-20 - i * 4, y0 - 2], [-48 - i * 8, y0 + 8], 6)), line: true, w: 2 });
-    }
-
-    // wing arm: shoulder → handlebar grip (or raised/waving)
+    // ONE wing, half-opened. A bird has no hand: the wing's leading edge
+    // (humerus → forearm → wrist) reaches from the shoulder to the handlebar,
+    // the broad covert area still lies along the flank, and the black primaries
+    // fan out from the wrist and curl over the grip. Never draw a separate arm.
     const sh = U([[84, -86]])[0];
     const raise = o.wing || 0;
     const wave = Math.sin(o.wingWave || 0) * 0.35;
     const up = [sh[0] + Math.cos(-1.25 + wave) * 120, sh[1] + Math.sin(-1.25 + wave) * 120];
     const handTarget = o.hand || M.mix2(bg.grip, up, raise);
-    const elbow = M.mix2(sh, handTarget, 0.5);
-    elbow[1] -= 22 * (1 - raise) + 10;
-    elbow[0] += 8;
-    const arm = G.spline([sh, elbow, handTarget], 8);
-    out.front.push({ role: 'wing', pts: G.tube(arm, (u) => 30 - 16 * u), fill: true });
-    // three feather fingers wrapping the grip
-    const ang = Math.atan2(handTarget[1] - elbow[1], handTarget[0] - elbow[0]);
-    for (let i = 0; i < 3; i++) {
-      const a = ang + (i - 1) * 0.45;
-      const f0 = [handTarget[0] - Math.cos(ang) * 6, handTarget[1] - Math.sin(ang) * 6];
-      const f1 = [handTarget[0] + Math.cos(a) * 20, handTarget[1] + Math.sin(a) * 20];
-      out.front.push({ role: 'wingtip', pts: G.tube([f0, f1], (u) => 10 - 7 * u), fill: true });
+    const wdx = handTarget[0] - sh[0], wdy = handTarget[1] - sh[1];
+    const wL = Math.hypot(wdx, wdy) || 1;
+    const d = [wdx / wL, wdy / wL];
+    const n = [-d[1], d[0]]; // trailing side (rotates continuously with the wing)
+    const along = (p, a, b) => [p[0] + d[0] * a + n[0] * b, p[1] + d[1] * a + n[1] * b];
+    const W1 = along(handTarget, -4, -11); // wrist, leading side (rests on the grip)
+    const W2 = along(handTarget, -8, 13); // wrist, trailing side
+    const E1 = along(M.mix2(sh, W1, 0.46), 0, -13); // gentle bulge of the leading edge
+    const T1 = along(M.mix2(sh, W1, 0.6), 0, 30); // forearm underside
+    const T0 = along(M.mix2(sh, W1, 0.22), 0, 44);
+    const down = M.smooth(-0.1, 0.6, n[1]); // 1 when the wing hangs forward-down to the bar
+    const cov = (pts) => U(pts);
+    const wingOutline = [
+      cov([[92, -100]])[0], E1, W1, W2, T1, T0,
+      cov([[64, -50]])[0], cov([[40, -38]])[0], cov([[-14, -30]])[0], cov([[-66, -40]])[0],
+      cov([[-104, -52]])[0], cov([[-70, -70]])[0], cov([[-30, -88]])[0], cov([[30, -101]])[0],
+    ];
+    out.front.push({ role: 'wing', pts: G.spline(wingOutline, 6, true), fill: true });
+    // black secondaries/tertials showing at the rear of the flank (scalloped, pointed tip)
+    {
+      const path = G.spline([cov([[34, -37]])[0], cov([[-14, -31]])[0], cov([[-66, -41]])[0], cov([[-104, -52]])[0]], 8);
+      const m = path.length, top = [], bot = [];
+      for (let i = 0; i < m; i++) {
+        const u = i / (m - 1);
+        const a = path[Math.max(0, i - 1)], b = path[Math.min(m - 1, i + 1)];
+        let tx = b[0] - a[0], ty = b[1] - a[1];
+        const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+        const nx = -ty, ny = tx; // inward (path runs front→rear, so this points up into the wing)
+        const th = 13 * M.smooth(0, 0.55, u) * (1 - M.smooth(0.82, 1, u)) + 1.2 * (1 - u);
+        const sc = 4.5 * Math.abs(Math.sin(Math.PI * u * 5)) * M.smooth(0.1, 0.4, u) * (1 - M.smooth(0.85, 1, u));
+        top.push([path[i][0] + nx * th, path[i][1] + ny * th]);
+        bot.push([path[i][0] - nx * sc, path[i][1] - ny * sc]);
+      }
+      out.front.push({ role: 'wingtip', pts: top.concat(bot.reverse()), fill: true });
     }
+    // covert rows on the flank
+    for (let i = 0; i < 3; i++) {
+      const y0 = -74 + i * 12;
+      out.front.push({ role: 'featherLine', pts: U(G.quad([34 - i * 8, y0 - 12], [-14 - i * 6, y0 - 2], [-52 - i * 8, y0 + 8], 6)), line: true, w: 2 });
+    }
+    // primaries: four long black feathers fanning from the wrist, the front ones
+    // curling down over the handlebar (trailing → leading, leading drawn on top)
+    const ang = Math.atan2(d[1], d[0]);
+    // closed fan: long, nearly parallel, overlapping blades that rest on the bar
+    // and droop a little past it (no curling round the bar = no "fingers")
+    const PRIM = [[0.5, 40, 0.92], [0.32, 48, 0.68], [0.14, 54, 0.44], [-0.04, 56, 0.2]];
+    PRIM.forEach(([a0, len, base]) => {
+      const b0 = M.mix2(W1, W2, base);
+      const droop = 0.22 * down + 0.06;
+      const line = [];
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8, a = ang + a0 + droop * u * u;
+        const r = len * u;
+        line.push([b0[0] - d[0] * 10 + Math.cos(a) * r, b0[1] - d[1] * 10 + Math.sin(a) * r]);
+      }
+      out.front.push({ role: 'wingtip', pts: G.tube(line, (u) => 15 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.18 + u * 0.82)), 0.55) + 0.8), fill: true });
+    });
 
     // head group in head-local coords, origin at head centre
     const HC = U([[neckTop[0] + 10, neckTop[1] - 14]])[0];
