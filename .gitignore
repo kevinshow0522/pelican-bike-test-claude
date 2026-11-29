@@ -5,6 +5,7 @@ node_modules/
 out/
 frames/
 *.mp4
+!video/*.mp4
 *.webm
 
 # generated audio (rebuild with `npm run music`)
