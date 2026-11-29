@@ -1,0 +1,14 @@
+# dependencies (fonts are reinstalled with `npm i`)
+node_modules/
+
+# render outputs & previews (videos are published as GitHub Release assets)
+out/
+frames/
+*.mp4
+*.webm
+
+# generated audio (rebuild with `npm run music`)
+music/score.wav
+music/spec.png
+music/__pycache__/
+__pycache__/
